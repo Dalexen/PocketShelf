@@ -9,7 +9,7 @@ struct DownloadsView: View {
             if model.jobs.isEmpty {
                 EmptyState(
                     "No downloads", symbol: "arrow.down.circle",
-                    message: "Apps you download in this session appear here.")
+                    message: "App files you save in this session appear here. Get apps for this Mac from Search instead.")
             } else {
                 List(model.jobs) { DownloadRow(job: $0) }
             }

@@ -4,16 +4,13 @@ import PocketShelfCore
 
 enum JobState: Equatable {
     case downloading(Double?)
-    case installing
-    case installed
-    /// Downloaded, but not installed on this Mac.
-    case downloaded
+    case saved
     case failed(String)
 
     var isActive: Bool {
         switch self {
-        case .downloading, .installing: true
-        case .installed, .downloaded, .failed: false
+        case .downloading: true
+        case .saved, .failed: false
         }
     }
 }
@@ -95,17 +92,14 @@ final class AppModel: ObservableObject {
 
     func job(for id: Int) -> DownloadJob? { jobs.first { $0.id == id } }
 
-    func get(_ app: StoreApp) {
+    /// Saves the app's package. It stays copy-protected, so macOS won't open it.
+    func save(_ app: StoreApp) {
         guard let engine, account != nil else {
             isSigningIn = true
             return
         }
         if let existing = job(for: app.id) {
             guard !existing.state.isActive else { return }
-            if existing.package != nil, app.runsOnMac == true {
-                install(existing)
-                return
-            }
             jobs.removeAll { $0.id == app.id }
         }
         let job = DownloadJob(app: app)
@@ -115,33 +109,12 @@ final class AppModel: ObservableObject {
                 job.package = try await engine.download(app, to: packagesFolder) { fraction in
                     await MainActor.run { job.state = .downloading(fraction) }
                 }
-                if app.runsOnMac == true {
-                    await runInstall(job)
-                } else {
-                    job.state = .downloaded
-                }
+                job.state = .saved
             } catch is CancellationError {
                 jobs.removeAll { $0 === job }
             } catch {
                 job.state = .failed(error.localizedDescription)
             }
-        }
-    }
-
-    func install(_ job: DownloadJob) {
-        job.task = Task { await runInstall(job) }
-    }
-
-    private func runInstall(_ job: DownloadJob) async {
-        guard let package = job.package else { return }
-        job.state = .installing
-        do {
-            try await Installer.install(package, bundleID: job.app.bundleID)
-            job.state = .installed
-        } catch is CancellationError {
-            job.state = .downloaded
-        } catch {
-            job.state = .failed(error.localizedDescription)
         }
     }
 
@@ -168,8 +141,29 @@ final class AppModel: ObservableObject {
         if let package = job.package { NSWorkspace.shared.activateFileViewerSelecting([package]) }
     }
 
-    func open(bundleID: String) {
-        guard let url = Installer.installedURL(bundleID: bundleID) else { return }
+    static func installedURL(bundleID: String) -> URL? {
+        guard !bundleID.isEmpty,
+              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
+              FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
+    }
+
+    func open(_ app: StoreApp) {
+        guard let url = Self.installedURL(bundleID: app.bundleID) else { return }
+        Task {
+            do {
+                _ = try await NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            } catch {
+                alertMessage = "macOS couldn't open \(app.name). If PocketShelf 1.0 installed it, move it to the Trash and get it from the App Store instead."
+            }
+        }
+    }
+
+    /// Present on macOS 15 and later.
+    static let iPhoneMirroringURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ScreenContinuity")
+
+    func openIPhoneMirroring() {
+        guard let url = Self.iPhoneMirroringURL else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 

@@ -27,9 +27,8 @@ private func wait(_ what: String, until condition: () -> Bool) async throws {
     await model.start()
     #expect(model.engine?.executable == engine && model.account == nil)
 
-    // Not offered on Mac, so nothing is handed to the system installer.
     let app = StoreApp(id: 7, bundleID: "test.pocketshelf.none", name: "X", runsOnMac: false)
-    model.get(app)
+    model.save(app)
     #expect(model.isSigningIn && model.jobs.isEmpty)
 
     let signIn = SignInModel()
@@ -50,16 +49,16 @@ private func wait(_ what: String, until condition: () -> Bool) async throws {
     try await wait("the account") { model.account != nil }
     #expect(model.account?.email == "a@example.com" && !model.isSigningIn && signIn.password.isEmpty)
 
-    model.get(app)
+    model.save(app)
     let job = try #require(model.job(for: 7))
     job.task?.cancel()
     try await wait("cancellation") { model.jobs.isEmpty }
 
-    model.get(app)
-    try await wait("the download") { model.job(for: 7)?.state == .downloaded }
+    model.save(app)
+    try await wait("the download") { model.job(for: 7)?.state == .saved }
     #expect(FileManager.default.fileExists(atPath: try #require(model.job(for: 7)?.package).path))
 
-    model.get(StoreApp(id: 402, bundleID: "x.paid", name: "Paid", price: 5, runsOnMac: false))
+    model.save(StoreApp(id: 402, bundleID: "x.paid", name: "Paid", price: 5, runsOnMac: false))
     try await wait("the ownership error") {
         model.job(for: 402)?.state == .failed(EngineError.licenseRequired.localizedDescription)
     }

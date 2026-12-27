@@ -1,3 +1,4 @@
+import AppKit
 import PocketShelfCore
 import SwiftUI
 
@@ -23,7 +24,10 @@ struct AppRow: View {
             }
         }
         .padding(.vertical, 6)
-        .contextMenu { ShowInAppStoreButton(id: app.id) }
+        .contextMenu {
+            ShowInAppStoreButton(id: app.id)
+            Button("Save App File") { model.save(app) }
+        }
     }
 }
 
@@ -36,12 +40,13 @@ struct AppFacts: View {
         HStack(spacing: 10) {
             switch runsOnMac {
             case true?:
-                Label("Installs on Mac", systemImage: "checkmark.circle.fill").foregroundColor(.green)
+                Label("Available for Mac", systemImage: "checkmark.circle.fill").foregroundColor(.green)
             case false?:
-                Label("Download only", systemImage: "xmark.circle")
-                    .help("The developer doesn't offer this app on Mac, so macOS won't install it.")
+                Label("Won't open on Mac", systemImage: "xmark.circle")
+                    .help("The developer doesn't offer this app on Mac. You can save its file, but macOS won't open it.")
             case nil:
                 Label("No longer listed", systemImage: "questionmark.circle")
+                    .help("This app isn't in the App Store for your region. You can try saving its file, but macOS won't open it.")
             }
             if !version.isEmpty { Text("Version \(version)") }
             if let sizeBytes { Text(verbatim: ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)) }
@@ -61,25 +66,54 @@ struct ShowInAppStoreButton: View {
     }
 }
 
-/// Open or Get, for an app with no download in progress.
+/// What you can do with an app that has no download in progress.
 struct IdleActions: View {
+    let app: StoreApp
+
+    var body: some View {
+        HStack {
+            if !app.isFree { Text(verbatim: app.formattedPrice).foregroundColor(.secondary) }
+            if app.runsOnMac == true { MacAppButton(app: app) } else { SaveFileActions(app: app) }
+        }
+    }
+}
+
+/// Mac copies come from the App Store, because macOS only opens those.
+struct MacAppButton: View {
     @EnvironmentObject private var model: AppModel
     let app: StoreApp
     @State private var isInstalled = false
 
     var body: some View {
-        HStack {
+        Group {
             if isInstalled {
-                Button("Open") { model.open(bundleID: app.bundleID) }
+                Button("Open") { model.open(app) }
             } else {
-                if !app.isFree { Text(verbatim: app.formattedPrice).foregroundColor(.secondary) }
-                Button(app.runsOnMac == true ? "Get" : "Download") { model.get(app) }
-                    .help(app.isFree
-                        ? "Adds this free app to your account if needed, then downloads it"
-                        : "Downloads this app if your account already owns it. Nothing is ever charged here.")
+                Button("Get") { model.showInAppStore(id: app.id) }.help("Opens this app's page in the App Store")
             }
         }
-        .onAppear { isInstalled = Installer.installedURL(bundleID: app.bundleID) != nil }
+        .onAppear(perform: refresh)
+        // Catches installs and removals made while another app was in front.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
+    }
+
+    private func refresh() { isInstalled = AppModel.installedURL(bundleID: app.bundleID) != nil }
+}
+
+struct SaveFileActions: View {
+    @EnvironmentObject private var model: AppModel
+    let app: StoreApp
+
+    var body: some View {
+        if AppModel.iPhoneMirroringURL != nil {
+            IconButton(title: "Open iPhone Mirroring to use iPhone apps from your iPhone", symbol: "iphone") {
+                model.openIPhoneMirroring()
+            }
+        }
+        Button("Save File") { model.save(app) }
+            .help(app.isFree
+                ? "Saves a copy that won't open on this Mac. Adds this free app to your account if needed."
+                : "Saves a copy that won't open on this Mac, if your account already owns the app. Nothing is ever charged here.")
     }
 }
 
@@ -94,18 +128,10 @@ struct JobActions: View {
             case .downloading(let fraction):
                 JobProgress(fraction: fraction)
                 IconButton(title: "Cancel Download", symbol: "xmark.circle.fill") { job.task?.cancel() }
-            case .installing:
-                ProgressView().controlSize(.small)
-                Text("Installing…").foregroundColor(.secondary)
-                IconButton(title: "Stop Waiting", symbol: "xmark.circle.fill") { job.task?.cancel() }
             case .failed(let message):
                 FailedActions(message: message, app: job.app)
-            case .downloaded where job.app.runsOnMac == true:
-                Button("Install") { model.get(job.app) }
-            case .downloaded:
+            case .saved:
                 Button("Show in Finder") { model.showInFinder(job) }
-            case .installed:
-                Button("Open") { model.open(bundleID: job.app.bundleID) }
             }
         }
     }
@@ -138,7 +164,7 @@ struct FailedActions: View {
                 .lineLimit(3).frame(maxWidth: 230, alignment: .trailing)
                 .help(message)
             VStack {
-                Button("Try Again") { model.get(app) }
+                Button("Try Again") { model.save(app) }
                 ShowInAppStoreButton(id: app.id).buttonStyle(LinkButtonStyle()).font(.caption)
             }
         }

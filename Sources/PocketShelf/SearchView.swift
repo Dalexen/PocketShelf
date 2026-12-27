@@ -59,7 +59,7 @@ struct SearchView: View {
                     .pickerStyle(SegmentedPickerStyle())
                 }
                 ToolbarItem {
-                    Toggle(isOn: $search.macOnly) { Label("Installs on Mac", systemImage: "laptopcomputer") }
+                    Toggle(isOn: $search.macOnly) { Label("Available for Mac", systemImage: "laptopcomputer") }
                         .help("Only show apps their developers offer on Mac")
                 }
             }

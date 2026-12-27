@@ -40,12 +40,12 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>PocketShelf</string>
   <key>CFBundleIconFile</key><string>PocketShelf</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.0.1</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
 codesign --force --sign - "$app"
-ditto -c -k --keepParent "$app" dist/PocketShelf-1.0.zip
+ditto -c -k --keepParent "$app" dist/PocketShelf-1.0.1.zip
 echo "Built $app"

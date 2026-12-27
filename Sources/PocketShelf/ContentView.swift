@@ -125,7 +125,7 @@ struct EngineBanner: View {
         HStack(spacing: 12) {
             Image(systemName: "shippingbox").font(.title2).foregroundColor(.secondary)
             VStack(alignment: .leading, spacing: 2) {
-                Text("One more piece is needed to sign in and download").font(.headline)
+                Text("One more piece is needed to sign in and save app files").font(.headline)
                 Text("PocketShelf uses ipatool, a free open-source tool, to talk to the App Store.")
                     .font(.callout).foregroundColor(.secondary)
                 if #unavailable(macOS 12) {

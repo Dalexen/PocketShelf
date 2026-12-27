@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PocketShelf: iPhone and iPad apps on your Mac</title>
-<meta name="description" content="Search, download and install iPhone and iPad apps on an Apple silicon Mac.">
+<title>PocketShelf: find iPhone and iPad apps for your Mac</title>
+<meta name="description" content="Find iPhone and iPad apps you can get on an Apple silicon Mac, and save the app files of apps you own.">
 <meta property="og:title" content="PocketShelf">
-<meta property="og:description" content="iPhone and iPad apps, on your Mac.">
+<meta property="og:description" content="Find iPhone and iPad apps for your Mac.">
 <meta property="og:image" content="https://pocketshelf.noahwilliams.cc/app.png">
 <link rel="icon" href="icon.png">
 <style>
@@ -39,29 +39,30 @@ footer { background:var(--deep); border-top:1px solid var(--line); padding:26px 
 <body>
 <header class="hero"><div class="wrap">
   <nav><img src="icon.png" alt="">PocketShelf<a href="https://github.com/Dalexen/PocketShelf">GitHub</a></nav>
-  <h1>iPhone and iPad apps, on your Mac.</h1>
-  <p class="lede">Search the App Store, see which apps install on a Mac, and download them with your own Apple Account.</p>
+  <h1>Find iPhone and iPad apps for your Mac.</h1>
+  <p class="lede">Search the App Store, see which apps are available for Mac, and save the app files of apps you own.</p>
   <div class="actions">
-    <a class="button" href="https://github.com/Dalexen/PocketShelf/releases/download/v1.0/PocketShelf-1.0.zip">Download PocketShelf 1.0</a>
+    <a class="button" href="https://github.com/Dalexen/PocketShelf/releases/download/v1.0.1/PocketShelf-1.0.1.zip">Download PocketShelf 1.0.1</a>
     <a href="https://github.com/Dalexen/PocketShelf">View the source</a>
   </div>
   <p class="needs">Free. Needs Apple silicon and macOS 11 Big Sur or later.</p>
-  <div class="shot"><img src="app.png" width="1800" height="1024" alt="PocketShelf showing search results, each marked Installs on Mac with a Get button"><div class="shelf"></div></div>
+  <div class="shot"><img src="app.png" width="1800" height="1024" alt="PocketShelf showing search results, each marked Available for Mac with a Get button"><div class="shelf"></div></div>
 </div></header>
 <main class="lower"><div class="wrap cols">
   <section>
     <h2>Getting started</h2>
     <ol>
       <li><b>Open the app.</b> It isn't notarized by Apple, so macOS blocks it the first time. Go to System Settings, then Privacy &amp; Security, and choose Open Anyway.</li>
-      <li><b>Install ipatool</b> from the banner. This free open-source tool connects PocketShelf to the App Store.</li>
-      <li><b>Sign in, search and choose Get.</b> macOS's own installer takes it from there.</li>
+      <li><b>Search and choose Get.</b> The app's App Store page opens, and you install it from there.</li>
+      <li><b>To save app files,</b> install ipatool from the banner and sign in. This free open-source tool connects PocketShelf to the App Store.</li>
     </ol>
   </section>
   <section>
     <h2>Good to know</h2>
     <dl>
-      <dt>Some apps are download only</dt><dd>Developers decide whether their app is offered on Mac, and macOS enforces it.</dd>
-      <dt>Nothing is ever bought</dt><dd>Paid apps download only if you already own them.</dd>
+      <dt>Some apps won't open on a Mac</dt><dd>Developers decide whether their app is offered there, and macOS enforces it, even for apps you own.</dd>
+      <dt>Saved files won't open on a Mac</dt><dd>They keep Apple's copy protection. To use an iPhone app that isn't offered on Mac, try iPhone Mirroring on macOS 15 or later.</dd>
+      <dt>Nothing is ever bought</dt><dd>Paid apps can be saved only if you already own them. Saving a free app adds it to your account.</dd>
       <dt>Your password goes to Apple through ipatool</dt><dd>ipatool saves your sign-in, including the password, in your Mac's keychain. PocketShelf doesn't store it.</dd>
       <dt>This isn't an official Apple service</dt><dd>Apple can change or restrict this kind of access at any time.</dd>
       <dt>On Big Sur</dt><dd>Current versions of ipatool are made for macOS 12 or later, so signing in may not work.</dd>
