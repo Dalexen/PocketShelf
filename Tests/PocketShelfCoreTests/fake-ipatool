@@ -1,0 +1,78 @@
+#!/usr/bin/python3
+"""Stands in for ipatool 2.8: same prompts, streams and JSON, no network."""
+import json, os, sys, termios, time, tty
+
+args = sys.argv[1:]
+state = os.path.join(os.path.dirname(os.path.abspath(__file__)), "session.json")
+
+def emit(**kw):
+    level = "error" if "error" in kw else "info"
+    print(json.dumps({"level": level, **kw}, separators=(",", ":")), flush=True)
+
+def fail(message):
+    emit(error=message, success=False)
+    sys.exit(1)
+
+def prompt(text, masked=False):
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    if masked:
+        tty.setraw(fd)
+    os.write(2, text.encode())
+    out = b""
+    while True:
+        c = os.read(0, 1)
+        if c in (b"\n", b"\r"):
+            break
+        out += c
+        if masked:
+            os.write(2, b"*")
+    if masked:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        os.write(2, b"\r\n")
+    return out.decode()
+
+def session():
+    if not os.path.exists(state):
+        fail("failed to get account: The specified item could not be found in the keyring")
+    return json.load(open(state))
+
+def value(flag):
+    return args[args.index(flag) + 1]
+
+if args[:2] == ["auth", "login"]:
+    email = prompt("enter Apple ID (email address or phone number): ")
+    password = prompt("enter password: ", masked=True)
+    emit(message="preparing authentication; the first login may take a few minutes")
+    if password != "pässword 1":
+        fail("invalid credentials")
+    code = prompt("enter 2FA code: ")
+    while code != "123456":
+        code = prompt("invalid 2FA code, please try again: ")
+    json.dump({"name": "Test Person", "email": email}, open(state, "w"))
+    emit(name="Test Person", email=email, success=True)
+elif args[:2] == ["auth", "info"]:
+    emit(**session(), success=True)
+elif args[:2] == ["auth", "revoke"]:
+    os.path.exists(state) and os.remove(state)
+    emit(success=True)
+elif args[0] == "list-purchases":
+    session()
+    apps = [{"id": 1136220934, "bundleID": "com.firecore.infuse", "name": "Infuse", "version": "8", "price": 0, "platforms": ["iphone", "ipad"]},
+            {"id": 389801252, "bundleID": "com.burbn.instagram", "name": "Instagram", "version": "1", "price": 0, "platforms": ["iphone"]},
+            {"id": 3, "bundleID": "x.mac", "name": "Mac Only", "version": "1", "price": 0, "platforms": ["macos"]}]
+    emit(count=3, totalCount=3, page=1, apps=apps)
+elif args[0] == "download":
+    session()
+    app = value("--app-id")
+    if app == "402":
+        fail("license is required")
+    for p in range(0, 101, 5):
+        os.write(1, ("\r\x1b[2Kdownloading  %d%% |%s| (%d/100 MB)" % (p, "█" * (p // 5), p)).encode())
+        time.sleep(float(os.environ.get("FAKE_DELAY", "0.01")))
+    os.write(1, b"\r\x1b[2K\r")
+    path = os.path.join(value("--output"), "app_%s.ipa" % app)
+    open(path, "w").write("not a real package")
+    emit(output=path, purchased="--purchase" in args, success=True)
+else:
+    fail("unknown command")
